@@ -197,7 +197,7 @@ class DeudaController extends Controller
 
         $export = new class($filas) implements \Maatwebsite\Excel\Concerns\FromCollection, \Maatwebsite\Excel\Concerns\WithHeadings, \Maatwebsite\Excel\Concerns\ShouldAutoSize {
             public function __construct(private $filas) {}
-            public function collection() { return $this->filas; }
+            public function collection(): \Illuminate\Support\Enumerable { return $this->filas; }
             public function headings(): array
             {
                 return ['CLIENTE', 'DOCUMENTO', 'SUCURSAL', 'COMPROBANTE', 'FECHA VENTA', 'VENCIMIENTO', 'TOTAL', 'PAGADO', 'SALDO', 'ESTADO', 'DIAS DE ATRASO'];
