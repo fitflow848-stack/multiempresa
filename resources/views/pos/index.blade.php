@@ -627,13 +627,8 @@
             // Avisar qué productos superan el stock real (la venta no se podrá emitir hasta ajustarlos)
             const sinStock = ticket.filter(t => t.cantidad > t.cantidad_disponible + 0.0001);
             if (sinStock.length) {
-                const lista = sinStock.map(t => `• ${t.nombre}: pide ${t.cantidad}, stock ${t.cantidad_disponible}`).join('
-');
-                setTimeout(() => alert('Stock insuficiente para vender esta cotización:
-
-' + lista + '
-
-Ajusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300);
+                const lista = sinStock.map(t => `• ${t.nombre}: pide ${t.cantidad}, stock ${t.cantidad_disponible}`).join('\n');
+                setTimeout(() => alert('Stock insuficiente para vender esta cotización:\n\n' + lista + '\n\nAjusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300);
             }
         });
     </script>
