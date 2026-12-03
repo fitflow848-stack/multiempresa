@@ -64,9 +64,15 @@ class PosController extends Controller
                 $cotizacionData = [
                     'cotizacion' => $cotizacion,
                     'cliente' => $cotizacion->cliente,
-                    'productos' => $cotizacion->detalles->map(function ($detalle) {
+                    'productos' => $cotizacion->detalles->map(function ($detalle) use ($user) {
+                        // Stock real en la sucursal activa (la cotización no lo controla, la venta sí)
+                        $stockReal = (float) \App\Models\AlmacenIngresoDetalle::where('producto_id', $detalle->producto_id)
+                            ->whereHas('ingreso', fn($q) => $user->branch_id ? $q->where('sucursal_id', $user->branch_id) : $q)
+                            ->where('cantidad', '>', 0)
+                            ->sum('cantidad');
                         return [
                             'producto_id' => $detalle->producto_id,
+                            'stock_real' => $stockReal,
                             'descripcion' => $detalle->descripcion,
                             'marca' => $detalle->producto->marca->nombre ?? '',
                             'cantidad' => $detalle->cantidad,

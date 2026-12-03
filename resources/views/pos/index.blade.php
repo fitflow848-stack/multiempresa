@@ -588,7 +588,7 @@
                         nombre: p.descripcion,
                         marca: p.marca || '',
                         cantidad: parseFloat(p.cantidad),
-                        cantidad_disponible: 9999, // Asumimos stock disponible al venir de cotización aprobada, o 9999
+                        cantidad_disponible: parseFloat(p.stock_real || 0), // stock real de la sucursal: la venta sí lo controla
                         precio: parseFloat(p.precio),
                         importe: parseFloat(p.importe),
                         pvp: parseFloat(p.precio),
@@ -623,6 +623,18 @@
             }
 
             mostrarNotificacion('Datos cargados desde Cotización #' + cotizacionData.cotizacion.numero);
+
+            // Avisar qué productos superan el stock real (la venta no se podrá emitir hasta ajustarlos)
+            const sinStock = ticket.filter(t => t.cantidad > t.cantidad_disponible + 0.0001);
+            if (sinStock.length) {
+                const lista = sinStock.map(t => `• ${t.nombre}: pide ${t.cantidad}, stock ${t.cantidad_disponible}`).join('
+');
+                setTimeout(() => alert('Stock insuficiente para vender esta cotización:
+
+' + lista + '
+
+Ajusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300);
+            }
         });
     </script>
 @endif

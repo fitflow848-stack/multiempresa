@@ -42,6 +42,49 @@ class VentaService
      *
      * @throws Exception en caso de error
      */
+    /**
+     * Rechaza la venta si alguna cantidad supera el stock real de la sucursal del usuario.
+     * Suma por producto (y línea si viene) todo lo que hay en el ticket, igual que el descuento FIFO.
+     */
+    private function validarStockDeCotizacion(array $ticket, $user): void
+    {
+        $pedido = [];
+        foreach ($ticket as $item) {
+            $prodId = $item['producto_id'] ?? ($item['id'] ?? null);
+            if (!$prodId) {
+                continue;
+            }
+            $lineaId = $item['product_linea_id'] ?? null;
+            $k = $prodId . '|' . ($lineaId ?: '');
+            $pedido[$k]['producto_id'] = $prodId;
+            $pedido[$k]['linea_id'] = $lineaId;
+            $pedido[$k]['nombre'] = $pedido[$k]['nombre'] ?? ($item['nombre'] ?? "Producto {$prodId}");
+            $pedido[$k]['cantidad'] = ($pedido[$k]['cantidad'] ?? 0) + (float) ($item['cantidad'] ?? 0);
+        }
+
+        $faltantes = [];
+        foreach ($pedido as $p) {
+            $q = AlmacenIngresoDetalle::where('producto_id', $p['producto_id'])
+                ->whereHas('ingreso', function ($q) use ($user) {
+                    if ($user->branch_id) {
+                        $q->where('sucursal_id', $user->branch_id);
+                    }
+                })
+                ->where('cantidad', '>', 0);
+            if ($p['linea_id']) {
+                $q->where('producto_linea_id', $p['linea_id']);
+            }
+            $stock = (float) $q->sum('cantidad');
+            if ($p['cantidad'] > $stock + 0.0001) {
+                $faltantes[] = "{$p['nombre']} (pide {$p['cantidad']}, stock {$stock})";
+            }
+        }
+
+        if ($faltantes) {
+            throw new Exception('Stock insuficiente para vender esta cotización: ' . implode('; ', $faltantes) . '. Ajusta las cantidades o repón el stock.');
+        }
+    }
+
     public function crearVentaDesdeTicket($ticketRaw, $clienteRaw, array $meta): Venta
     {
         // Validaciones mínimas de meta
@@ -76,6 +119,11 @@ class VentaService
         }
 
         $ticket = $this->aplicarTransferenciaGratuita($ticket);
+
+        // Venta que viene de una cotización: la cotización no controla stock, la venta sí.
+        if (!empty($meta['id_coti']) && empty($proforma)) {
+            $this->validarStockDeCotizacion($ticket, $user);
+        }
 
         DB::beginTransaction();
         Log::info('VentaService: Iniciando creación de venta', [
