@@ -1076,6 +1076,7 @@
             if (proformaCheck) proformaCheck.checked = false;
             // if (documentoSection) documentoSection.style.display = 'block';
         }
+        if (typeof actualizarBloqueoVentaPorStock === 'function') actualizarBloqueoVentaPorStock();
 
         if (tipo === 'credito') {
             if (plazoSection) plazoSection.style.display = 'block';
@@ -1342,6 +1343,8 @@
     // La venta siempre controla el stock (la cotización no).
     // Devuelve la lista de productos cuya cantidad supera el stock real (vacía si todo está bien).
     function stockInsuficienteCotizacion() {
+        // La cotización (proforma) no controla stock
+        if (document.getElementById('proforma-checkbox')?.checked) return [];
         const pedido = {};
         ticket.forEach(t => {
             if (t.cantidad_disponible === undefined || t.cantidad_disponible === null) return; // stock desconocido: lo valida el servidor
