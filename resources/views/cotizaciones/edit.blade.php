@@ -74,7 +74,7 @@
                             <div class="input-group">
                                 <input type="text" id="cliente-search" class="form-control" 
                                        placeholder="Buscar cliente..." autocomplete="off"
-                                       value="{{ $cotizacion->cliente->nombre }}">
+                                       value="{{ $cotizacion->cliente->nombre ?? 'CLIENTE VARIOS' }}">
                                 <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#clienteModal">
                                     <i class="fas fa-plus"></i>
                                 </button>
@@ -82,8 +82,8 @@
                             <input type="hidden" id="cliente_id" name="cliente_id" value="{{ $cotizacion->cliente_id }}" required>
                             <div id="cliente-info" class="mt-2">
                                 <small class="text-muted">
-                                    <strong>Cliente seleccionado:</strong> <span id="cliente-nombre">{{ $cotizacion->cliente->nombre }}</span><br>
-                                    <strong>Documento:</strong> <span id="cliente-documento">{{ $cotizacion->cliente->tipo_doc }} {{ $cotizacion->cliente->documento }}</span>
+                                    <strong>Cliente seleccionado:</strong> <span id="cliente-nombre">{{ $cotizacion->cliente->nombre ?? 'CLIENTE VARIOS' }}</span><br>
+                                    <strong>Documento:</strong> <span id="cliente-documento">{{ $cotizacion->cliente->tipo_doc ?? '' }} {{ $cotizacion->cliente->documento ?? '' }}</span>
                                 </small>
                             </div>
                         </div>

@@ -189,6 +189,10 @@ class CotizacionController extends Controller
             if ($clienteData && isset($clienteData['id'])) {
                 $clienteId = $clienteData['id'];
             }
+            // "Cliente varios" (999999) no existe como fila en clientes: la cotización se guarda sin cliente
+            if (!$clienteId || (int) $clienteId === 999999 || !Cliente::withoutGlobalScopes()->whereKey($clienteId)->exists()) {
+                $clienteId = null;
+            }
 
             // Calcular totales por línea, respetando productos exonerados/inafectos
             // (los precios de los productos gravados ya incluyen IGV).
@@ -654,7 +658,7 @@ class CotizacionController extends Controller
 
         // Usar detalles de venta en lugar de servicios originales
         $servicios = CotizacionDetalle::where('cotizacion_id', $id)->get();
-        if ($venta->cliente_id == 999999) {
+        if (!$venta->cliente_id || $venta->cliente_id == 999999) {
             $cliente = (object) [
                 'tipo_documento' => 'DNI',
                 'numero_documento' => '99999999',

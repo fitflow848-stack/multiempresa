@@ -74,13 +74,13 @@
                             <table class="table table-borderless table-sm">
                                 <tr>
                                     <td width="120"><strong>Cliente:</strong></td>
-                                    <td>{{ $cotizacion->cliente->nombre }}</td>
+                                    <td>{{ $cotizacion->cliente->nombre ?? 'CLIENTE VARIOS' }}</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Documento:</strong></td>
-                                    <td>{{ $cotizacion->cliente->tipo_doc }} {{ $cotizacion->cliente->documento }}</td>
+                                    <td>{{ $cotizacion->cliente->tipo_doc ?? '' }} {{ $cotizacion->cliente->documento ?? '' }}</td>
                                 </tr>
-                                @if($cotizacion->cliente->telefono)
+                                @if($cotizacion->cliente?->telefono)
                                 <tr>
                                     <td><strong>Teléfono:</strong></td>
                                     <td>{{ $cotizacion->cliente->telefono }}</td>

@@ -78,7 +78,7 @@ class CierreCaja extends Model
                 CONCAT( v.serie, ' ', v.numero ) AS concepto,
                 COALESCE(tp_pago.nombre, tp_main.nombre) AS metodo_pago,
                 COALESCE(tp_pago.es_efectivo, tp_main.es_efectivo) AS es_efectivo,
-                CASE WHEN v.estado = 0 AND EXISTS (
+                CASE WHEN v.estado = 0 AND vp.id IS NULL AND EXISTS (
                         SELECT 1 FROM operaciones_caja oa
                         WHERE oa.cierre_caja_id = v.cierre_caja_id
                           AND oa.partida IN ('Anulación con Nota de Crédito', 'Anulación Interna', 'Comunicado de Baja')
@@ -123,7 +123,6 @@ class CierreCaja extends Model
                                   AND oa3.concepto LIKE CONCAT('%[', v.serie, '-', v.numero, ']%')
                           AND oa3.created_at >= v.created_at
                             )
-                            AND (vp.id IS NULL OR vp.id = (SELECT MIN(vp2.id) FROM venta_pagos vp2 WHERE vp2.venta_id = v.id_venta))
                         )
                         OR (:is_closed = 1 AND v.updated_at > :fecha_cierre)
                     )

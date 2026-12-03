@@ -274,6 +274,44 @@ class ComprobantesController extends Controller
         ]);
     }
 
+    /**
+     * Registra la salida de caja por una anulación. Si la venta se pagó con varios métodos (pago mixto),
+     * se registra una salida por cada método (efectivo / Yape / etc.) para que la caja devuelva en efectivo
+     * solo lo que realmente entró en efectivo. Con un solo método (o si los montos no cuadran) es una sola salida.
+     */
+    private function registrarSalidaCajaPorAnulacion($venta, $caja, float $monto, string $partida, string $concepto): void
+    {
+        $user = Auth::user();
+        $base = [
+            'company_id' => $user->company_id,
+            'sucursal_id' => $user->branch_id,
+            'cierre_caja_id' => $caja->id,
+            'user_id' => Auth::id(),
+            'tipo' => 'sustraccion',
+            'partida' => $partida,
+            'concepto' => $concepto,
+        ];
+
+        $pagos = \App\Models\VentaPago::where('venta_id', $venta->id_venta)->get();
+        if ($pagos->count() > 1 && abs((float) $pagos->sum('monto') - $monto) < 0.01) {
+            foreach ($pagos as $pago) {
+                $tp = \App\Models\TipoPago::find($pago->tipo_pago_id);
+                \App\Models\OperacionCaja::create($base + [
+                    'importe' => (float) $pago->monto,
+                    'metodo_pago' => $tp->nombre ?? 'Efectivo',
+                    'es_efectivo' => $tp->es_efectivo ?? true,
+                ]);
+            }
+            return;
+        }
+
+        \App\Models\OperacionCaja::create($base + [
+            'importe' => $monto,
+            'metodo_pago' => $venta->tipoPago->nombre ?? 'Efectivo',
+            'es_efectivo' => $venta->tipoPago->es_efectivo ?? true,
+        ]);
+    }
+
     public function cancelar(Request $request)
     {
         $ventasIds = $request->get('ventas_ids', []);
@@ -514,18 +552,8 @@ class ComprobantesController extends Controller
 
                         if ($cajaActual && !$anulaConNC) {
                         // Registrar como operación de caja para que sea visible
-                        \App\Models\OperacionCaja::create([
-                            'company_id' => $user->company_id,
-                            'sucursal_id' => $user->branch_id,
-                            'cierre_caja_id' => $cajaActual->id,
-                            'user_id' => Auth::id(),
-                            'tipo' => 'sustraccion',
-                            'partida' => 'Anulación de Venta',
-                            'concepto' => 'Anulación de ' . $venta->tipo_documento . ' ' . $venta->serie . '-' . $venta->numero,
-                            'importe' => $montoADescontar,
-                            'metodo_pago' => $venta->tipoPago->nombre ?? 'Efectivo',
-                            'es_efectivo' => $venta->tipoPago->es_efectivo ?? true
-                        ]);
+                        $this->registrarSalidaCajaPorAnulacion($venta, $cajaActual, $montoADescontar, 'Anulación de Venta',
+                            'Anulación de ' . $venta->tipo_documento . ' ' . $venta->serie . '-' . $venta->numero);
 
                         // Actualizar totales de la caja actual
                         $cajaActual->sustracciones = floatval($cajaActual->sustracciones) + floatval($montoADescontar);
@@ -536,18 +564,8 @@ class ComprobantesController extends Controller
 
                 // Si no se genera NC, registrar la salida como ajuste de caja.
                 if ($montoADescontar > 0 && !$anulaConNC && $cajaActual && $cajaActual->id == $venta->cierre_caja_id) {
-                    \App\Models\OperacionCaja::create([
-                        'company_id' => $user->company_id,
-                        'sucursal_id' => $user->branch_id,
-                        'cierre_caja_id' => $cajaActual->id,
-                        'user_id' => Auth::id(),
-                        'tipo' => 'sustraccion',
-                        'partida' => $esAnulacionInterna ? 'Anulación Interna' : 'Comunicado de Baja',
-                        'concepto' => mb_substr('Anulación de ' . $venta->tipo_documento . ' [' . $venta->serie . '-' . $venta->numero . ']' . ($esAnulacionInterna ? ' (no enviado a SUNAT)' : ' (Comunicado de Baja SUNAT: ' . $bajaTicket . ')'), 0, 250),
-                        'importe' => $montoADescontar,
-                        'metodo_pago' => $venta->tipoPago->nombre ?? 'Efectivo',
-                        'es_efectivo' => $venta->tipoPago->es_efectivo ?? true
-                    ]);
+                    $this->registrarSalidaCajaPorAnulacion($venta, $cajaActual, $montoADescontar, $esAnulacionInterna ? 'Anulación Interna' : 'Comunicado de Baja',
+                        mb_substr('Anulación de ' . $venta->tipo_documento . ' [' . $venta->serie . '-' . $venta->numero . ']' . ($esAnulacionInterna ? ' (no enviado a SUNAT)' : ' (Comunicado de Baja SUNAT: ' . $bajaTicket . ')'), 0, 250));
                     $cajaActual->sustracciones = floatval($cajaActual->sustracciones) + floatval($montoADescontar);
                     $cajaActual->save();
                 }
@@ -696,22 +714,11 @@ class ComprobantesController extends Controller
 
                         // Salida de dinero en caja con el detalle de la nota de crédito (misma caja u otra)
                         if ($montoADescontar > 0 && $cajaActual) {
-                            \App\Models\OperacionCaja::create([
-                                'company_id' => $user->company_id,
-                                'sucursal_id' => $user->branch_id,
-                                'cierre_caja_id' => $cajaActual->id,
-                                'user_id' => Auth::id(),
-                                'tipo' => 'sustraccion',
-                                'partida' => 'Anulación con Nota de Crédito',
-                                'concepto' => mb_substr(
-                                    'Anulación de ' . $venta->tipo_documento . ' [' . $venta->serie . '-' . $venta->numero . ']'
-                                    . ' con NC ' . $nc->serie . '-' . $nc->numero . ' (' . $motivosNC[$motivoNC] . ': ' . $descripcionNC . ')',
-                                    0, 250
-                                ),
-                                'importe' => $montoADescontar,
-                                'metodo_pago' => $venta->tipoPago->nombre ?? 'Efectivo',
-                                'es_efectivo' => $venta->tipoPago->es_efectivo ?? true
-                            ]);
+                            $this->registrarSalidaCajaPorAnulacion($venta, $cajaActual, $montoADescontar, 'Anulación con Nota de Crédito', mb_substr(
+                                'Anulación de ' . $venta->tipo_documento . ' [' . $venta->serie . '-' . $venta->numero . ']'
+                                . ' con NC ' . $nc->serie . '-' . $nc->numero . ' (' . $motivosNC[$motivoNC] . ': ' . $descripcionNC . ')',
+                                0, 250
+                            ));
 
                             $cajaActual->sustracciones = floatval($cajaActual->sustracciones) + floatval($montoADescontar);
                             $cajaActual->save();

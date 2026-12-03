@@ -1192,6 +1192,7 @@ Ajusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300
 
     async function ejecutarConfirmarVenta() {
         if (isProcessingEmission) return;
+        if (stockInsuficienteCotizacion().length) { actualizarBloqueoVentaPorStock(); Swal.fire('Stock insuficiente', 'Hay productos que superan el stock real.', 'error'); return; }
         if (ticket.length === 0) {
             Swal.fire('Atención', 'El ticket está vacío', 'warning');
             return;
@@ -1343,7 +1344,35 @@ Ajusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300
         }
     }
 
+    // Venta que viene de una cotización: la cotización no controla stock, la venta sí.
+    // Devuelve la lista de productos cuya cantidad supera el stock real (vacía si todo está bien).
+    function stockInsuficienteCotizacion() {
+        if (typeof cotizacionId === 'undefined' || !cotizacionId) return [];
+        const pedido = {};
+        ticket.forEach(t => {
+            const k = String(t.producto_id ?? t.id);
+            pedido[k] = pedido[k] || { nombre: t.nombre, cantidad: 0, disponible: parseFloat(t.cantidad_disponible || 0) };
+            pedido[k].cantidad += parseFloat(t.cantidad || 0);
+        });
+        return Object.values(pedido).filter(p => p.cantidad > p.disponible + 0.0001);
+    }
+
+    function actualizarBloqueoVentaPorStock() {
+        const btn = document.querySelector('.btn-confirm-venta');
+        if (!btn) return;
+        const faltan = stockInsuficienteCotizacion();
+        btn.disabled = faltan.length > 0;
+        btn.style.opacity = faltan.length ? '0.5' : '';
+        btn.style.cursor = faltan.length ? 'not-allowed' : '';
+        btn.title = faltan.length ? 'Stock insuficiente: ' + faltan.map(p => `${p.nombre} (pide ${p.cantidad}, stock ${p.disponible})`).join('; ') : '';
+    }
+
     function abrirModalTipoDocumento() {
+        const faltan = stockInsuficienteCotizacion();
+        if (faltan.length) {
+            Swal.fire('Stock insuficiente', faltan.map(p => `${p.nombre}: pide ${p.cantidad}, stock ${p.disponible}`).join('<br>') + '<br><br>Ajusta las cantidades para poder vender.', 'error');
+            return;
+        }
         if (ticket.length === 0) {
             Swal.fire('Atención', 'El ticket está vacío', 'warning');
             return;
@@ -3158,6 +3187,7 @@ Ajusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300
     }
 
     function actualizarFooter(total) {
+        actualizarBloqueoVentaPorStock();
         let gravada = 0;
         let exonerada = 0;
         let igv = 0;
