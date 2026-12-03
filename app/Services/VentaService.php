@@ -54,7 +54,7 @@ class VentaService
             if (!$prodId) {
                 continue;
             }
-            $lineaId = $item['product_linea_id'] ?? null;
+            $lineaId = $item['product_linea_id'] ?? ($item['producto_linea_id'] ?? null);
             $k = $prodId . '|' . ($lineaId ?: '');
             $pedido[$k]['producto_id'] = $prodId;
             $pedido[$k]['linea_id'] = $lineaId;
@@ -120,8 +120,8 @@ class VentaService
 
         $ticket = $this->aplicarTransferenciaGratuita($ticket);
 
-        // Venta que viene de una cotización: la cotización no controla stock, la venta sí.
-        if (!empty($meta['id_coti']) && empty($proforma)) {
+        // La venta siempre controla el stock (la cotización no); las proformas no descuentan stock.
+        if (empty($proforma)) {
             $this->validarStockDeCotizacion($ticket, $user);
         }
 

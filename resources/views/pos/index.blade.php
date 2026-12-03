@@ -1344,12 +1344,12 @@ Ajusta las cantidades o repón el stock; si no, la venta será rechazada.'), 300
         }
     }
 
-    // Venta que viene de una cotización: la cotización no controla stock, la venta sí.
+    // La venta siempre controla el stock (la cotización no).
     // Devuelve la lista de productos cuya cantidad supera el stock real (vacía si todo está bien).
     function stockInsuficienteCotizacion() {
-        if (typeof cotizacionId === 'undefined' || !cotizacionId) return [];
         const pedido = {};
         ticket.forEach(t => {
+            if (t.cantidad_disponible === undefined || t.cantidad_disponible === null) return; // stock desconocido: lo valida el servidor
             const k = String(t.producto_id ?? t.id);
             pedido[k] = pedido[k] || { nombre: t.nombre, cantidad: 0, disponible: parseFloat(t.cantidad_disponible || 0) };
             pedido[k].cantidad += parseFloat(t.cantidad || 0);
