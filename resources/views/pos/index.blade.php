@@ -1582,7 +1582,7 @@
         const disponibleCorp = (parseFloat(currentProduct.cantidad_total) || 0) - yaEnTicket;
         if (cantidad > disponibleCorp) {
             const disponibleTxt = Math.max(0, disponibleCorp);
-            if (!confirm(`Stock insuficiente. Disponible: ${disponibleTxt}${yaEnTicket > 0 ? ' (ya hay ' + yaEnTicket + ' en el ticket)' : ''}. ¿Agregar de todos modos?`)) {
+            if (!confirm(`Stock insuficiente. Disponible: ${disponibleTxt}${yaEnTicket > 0 ? ' (ya hay ' + yaEnTicket + ' en el ticket)' : ''}. ¿Agregar de todos modos?\n\nAtención: si lo agrega, solo será válido para COTIZACIÓN; no se podrá vender hasta que haya stock suficiente.`)) {
                 return;
             }
         }

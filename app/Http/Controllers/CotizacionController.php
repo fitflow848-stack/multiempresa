@@ -516,11 +516,11 @@ class CotizacionController extends Controller
             abort(403);
         }
 
-        // Solo permitir eliminar cotizaciones pendientes o rechazadas
-        if ($cotizacion->estado !== 'pendiente' && $cotizacion->estado !== 'rechazada') {
+        // Se puede eliminar en cualquier estado, salvo que ya tenga una venta asociada (queda como historial)
+        if ($cotizacion->ventas()->exists()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Solo se pueden eliminar cotizaciones pendientes o rechazadas'
+                'message' => 'No se puede eliminar: esta cotización ya tiene una venta asociada'
             ], 400);
         }
 
@@ -543,6 +543,38 @@ class CotizacionController extends Controller
                 'success' => false,
                 'message' => 'Error al eliminar la cotización'
             ], 500);
+        }
+    }
+
+    /**
+     * Elimina de una vez las cotizaciones aprobadas y vencidas que NO tienen venta asociada.
+     * Las que ya se vendieron se conservan como historial.
+     */
+    public function limpiar(Request $request)
+    {
+        $companyId = Auth::user()->company_id;
+        $query = Cotizacion::where('company_id', $companyId)
+            ->whereDoesntHave('ventas')
+            ->where(function ($q) {
+                $q->whereIn('estado', ['aprobada', 'vencida'])
+                  ->orWhere(fn($p) => $p->where('estado', 'pendiente')->where('vigencia', '<', now()));
+            });
+
+        if ($request->boolean('solo_contar')) {
+            return response()->json(['success' => true, 'cantidad' => (clone $query)->count()]);
+        }
+
+        DB::beginTransaction();
+        try {
+            $ids = (clone $query)->pluck('id');
+            CotizacionDetalle::whereIn('cotizacion_id', $ids)->delete();
+            Cotizacion::whereIn('id', $ids)->delete();
+            DB::commit();
+            return response()->json(['success' => true, 'cantidad' => $ids->count(), 'message' => $ids->count() . ' cotización(es) eliminada(s)']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error al limpiar cotizaciones: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Error al limpiar las cotizaciones'], 500);
         }
     }
 

@@ -127,6 +127,7 @@ Route::middleware(['auth', 'company.scope', 'branch.selected'])->group(function 
         Route::get('/{cotizacion}/edit', [CotizacionController::class, 'edit'])->name('edit')->middleware('can:cotizaciones.editar');
         Route::put('/{cotizacion}', [CotizacionController::class, 'update'])->name('update')->middleware('can:cotizaciones.editar');
         Route::delete('/{cotizacion}', [CotizacionController::class, 'destroy'])->name('destroy')->middleware('can:cotizaciones.eliminar');
+        Route::post('/limpiar', [CotizacionController::class, 'limpiar'])->name('limpiar')->middleware('can:cotizaciones.eliminar');
         Route::post('/{cotizacion}/cambiar-estado', [CotizacionController::class, 'cambiarEstado'])->name('cambiar-estado')->middleware('can:cotizaciones.editar');
         Route::post('/{cotizacion}/convertir-venta', [CotizacionController::class, 'convertirAVenta'])->name('convertir-venta')->middleware('can:cotizaciones.convertir');
         Route::get('/api/{cotizacion}/datos', [CotizacionController::class, 'getDatos'])->name('api.datos');

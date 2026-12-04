@@ -117,6 +117,12 @@
                         <button type="submit" class="btn btn-dark w-100 py-2 fw-bold shadow-sm">
                             <i class="fas fa-filter me-2"></i>Filtrar
                         </button>
+                        @can('cotizaciones.eliminar')
+                            <button type="button" class="btn btn-outline-danger w-100 py-1 mt-2 small" onclick="limpiarCotizaciones()"
+                                title="Elimina las aprobadas y vencidas que no tienen venta">
+                                <i class="bx bx-trash me-1"></i>Limpiar aprobadas/vencidas
+                            </button>
+                        @endcan
                     </div>
                 </form>
             </div>
@@ -187,6 +193,13 @@
                                                     class="btn-action bg-secondary-subtle text-secondary" title="Editar">
                                                     <i class="bx bx-edit fs-5"></i>
                                                 </a>
+                                            @endif
+
+                                            @if (in_array($cotizacion->estado, ['aprobada', 'vencida']) && !$tieneVenta)
+                                                <button type="button" class="btn-action bg-danger-subtle text-danger border-0"
+                                                    onclick="eliminarCotizacion({{ $cotizacion->id }})" title="Eliminar">
+                                                    <i class="bx bx-trash fs-5"></i>
+                                                </button>
                                             @endif
 
                                             @if ($cotizacion->estado === 'aprobada')
@@ -305,6 +318,20 @@
             }
         }
 
+        function limpiarCotizaciones() {
+            const headers = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' };
+            fetch('{{ route('cotizaciones.limpiar') }}', { method: 'POST', headers, body: JSON.stringify({ solo_contar: true }) })
+                .then(r => r.json())
+                .then(d => {
+                    if (!d.success || !d.cantidad) { alert('No hay cotizaciones aprobadas o vencidas para limpiar (las ya vendidas se conservan).'); return; }
+                    if (!confirm(`Se eliminarán ${d.cantidad} cotización(es) aprobadas o vencidas que no tienen venta. Esta acción no se puede deshacer. ¿Continuar?`)) return;
+                    fetch('{{ route('cotizaciones.limpiar') }}', { method: 'POST', headers, body: '{}' })
+                        .then(r => r.json())
+                        .then(x => x.success ? location.reload() : alert(x.message || 'Error al limpiar'));
+                })
+                .catch(() => alert('Error de conexión'));
+        }
+
         function eliminarCotizacion(id) {
             if (confirm('¿Eliminar definitivamente esta cotización?')) {
                 fetch(`/cotizaciones/${id}`, {
@@ -315,7 +342,7 @@
                         }
                     })
                     .then(r => r.json())
-                    .then(data => data.success ? location.reload() : alert('Error al eliminar'))
+                    .then(data => data.success ? location.reload() : alert(data.message || 'Error al eliminar'))
                     .catch(e => console.error('Error:', e));
             }
         }
