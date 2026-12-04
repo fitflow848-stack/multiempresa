@@ -264,8 +264,8 @@ class PasivoController extends Controller
                     'es_efectivo' => $esEfectivo,
                 ]);
 
-                // Si es transferencia, registrar movimiento bancario
-                if (strtolower($metodoPago) === 'transferencia') {
+                // Transferencia y Yape/Plin son dinero digital: se registran en la cuenta bancaria
+                if (in_array(strtolower($metodoPago), ['transferencia', 'yape/plin', 'yape', 'plin'], true)) {
                     $banco = \App\Models\CuentaBancaria::preferidaParaUsuario();
                     if ($banco) {
                         $tipoMovBanco = in_array($tipoOp, ['ingreso', 'aporte']) ? 'ingreso' : 'egreso';
