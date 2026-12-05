@@ -107,8 +107,8 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-bold">Tipo de movimiento (caja):</label>
-                            <select class="form-select form-select-sm" name="tipo_movimiento">
+                            <label class="form-label small fw-bold">Tipo de movimiento:</label>
+                            <select class="form-select form-select-sm" name="tipo_movimiento" id="tipoMovimientoSelect">
                                 <option value="">Todos</option>
                                 <option value="ingreso">Ingreso</option>
                                 <option value="gasto">Gasto</option>
@@ -126,6 +126,11 @@
         </div>
 
         <!-- Results -->
+        <style>
+            /* En celular la tabla del reporte se desliza de lado en lugar de quedarse cortada */
+            #resultsContainer { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            #resultsContainer table { min-width: 720px; }
+        </style>
         <div id="resultsContainer" class="card shadow-sm border-0 min-vh-50">
             <div class="card-body text-center py-5">
                 <h5 class="text-muted">Seleccione un reporte y haga clic en Buscar</h5>
@@ -135,7 +140,26 @@
 
     @push('scripts')
         <script>
+            // El filtro "Tipo de movimiento" depende del reporte: caja (ingreso/gasto/sustracción/aporte) o banco (ingreso/egreso)
+            function ajustarFiltroTipoMovimiento() {
+                const sel = document.getElementById('reportSelector');
+                const txt = (sel.options[sel.selectedIndex]?.text || '').toLowerCase();
+                const campo = document.getElementById('tipoMovimientoSelect');
+                const cont = campo.closest('.col-md-3');
+                const esCaja = txt.includes('caja') && txt.includes('movimientos');
+                const esBanco = txt.includes('banco') && txt.includes('movimientos');
+                cont.style.display = (esCaja || esBanco) ? '' : 'none';
+                const opciones = esBanco
+                    ? [['', 'Todos'], ['ingreso', 'Ingreso'], ['egreso', 'Egreso']]
+                    : [['', 'Todos'], ['ingreso', 'Ingreso'], ['gasto', 'Gasto'], ['sustraccion', 'Sustracción'], ['aporte', 'Aporte']];
+                const actual = campo.value;
+                campo.innerHTML = opciones.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('');
+                campo.value = opciones.some(o => o[0] === actual) ? actual : '';
+            }
+            ajustarFiltroTipoMovimiento();
+
             document.getElementById('reportSelector').addEventListener('change', function () {
+                ajustarFiltroTipoMovimiento();
                 document.getElementById('btnSearch').click();
             });
 
@@ -186,6 +210,8 @@
                         }
                     });
                     
+                    ajustarFiltroTipoMovimiento();
+
                     // Si se restauró el estado, ejecutar la búsqueda automáticamente
                     if (state.report_id) {
                         setTimeout(() => {

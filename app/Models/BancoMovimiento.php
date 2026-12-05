@@ -13,7 +13,6 @@ class BancoMovimiento extends Model
         'cuenta_bancaria_id',
         'user_id',
         'tipo',
-        'clasificacion',
         'monto',
         'concepto',
         'referencia',

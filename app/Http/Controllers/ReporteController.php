@@ -1512,13 +1512,9 @@ class ReporteController extends Controller
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 
-        // Filtro por clasificación (gasto, sustracción, aporte) o por tipo (ingreso)
-        if ($tipoMov = $request->input('tipo_movimiento')) {
-            if ($tipoMov === 'ingreso') {
-                $query->where('tipo', 'ingreso');
-            } else {
-                $query->where('clasificacion', $tipoMov);
-            }
+        // Filtro por tipo de movimiento: ingreso o egreso
+        if (in_array($request->input('tipo_movimiento'), ['ingreso', 'egreso'], true)) {
+            $query->where('tipo', $request->input('tipo_movimiento'));
         }
 
         if ($request->input('desde')) {
