@@ -1409,6 +1409,8 @@ class ReporteController extends Controller
             ->leftJoin('cierre_cajas as cc', 'cc.id', '=', 'v.cierre_caja_id')
             ->leftJoin('cajas as cj', 'cj.id', '=', 'cc.caja_id')
             ->where('v.estado', '!=', '0')
+            // arqueo: solo lo que entró en efectivo (Yape, transferencias, etc. no están en el cajón)
+            ->whereRaw('COALESCE(tp_pago.es_efectivo, tp.es_efectivo, 1) = 1')
             ->where('v.id_empresa', Auth::user()->company_id);
 
         $localId = $request->input('local_id');
@@ -1421,13 +1423,15 @@ class ReporteController extends Controller
                 'o.tipo as tipo',
                 DB::raw("o.tipo as detalle"),
                 'o.concepto',
-                DB::raw("'Efectivo' as metodo_pago"),
+                DB::raw("COALESCE(o.metodo_pago, 'Efectivo') as metodo_pago"),
                 'o.importe',
                 'u.name as usuario'
             )
             ->join('users as u', 'u.id', '=', 'o.user_id')
             ->leftJoin('cierre_cajas as cc', 'cc.id', '=', 'o.cierre_caja_id')
             ->leftJoin('cajas as cj', 'cj.id', '=', 'cc.caja_id')
+            // arqueo: solo operaciones en efectivo (pagos por banco/Yape/transferencia no pasan por el cajón)
+            ->where('o.es_efectivo', 1)
             ->where('o.company_id', Auth::user()->company_id);
 
         if ($localId) {
@@ -1452,6 +1456,15 @@ class ReporteController extends Controller
         if ($request->input('vendedor_id')) {
             $queryVentas->where('v.id_usuario', $request->input('vendedor_id'));
             $queryOperaciones->where('o.user_id', $request->input('vendedor_id'));
+        }
+
+        // Filtro por tipo de movimiento (ingreso, gasto, sustracción, aporte). Las ventas cuentan como ingreso.
+        if ($tipoMov = $request->input('tipo_movimiento')) {
+            $tiposOp = $tipoMov === 'aporte' ? ['aporte', 'aportacion'] : [$tipoMov];
+            $queryOperaciones->whereIn('o.tipo', $tiposOp);
+            if ($tipoMov !== 'ingreso') {
+                $queryVentas->whereRaw('1 = 0');
+            }
         }
 
         $resultados = $queryVentas->union($queryOperaciones)
@@ -1498,6 +1511,15 @@ class ReporteController extends Controller
             ->orderByDesc('fecha')
             ->orderByDesc('created_at')
             ->orderByDesc('id');
+
+        // Filtro por clasificación (gasto, sustracción, aporte) o por tipo (ingreso)
+        if ($tipoMov = $request->input('tipo_movimiento')) {
+            if ($tipoMov === 'ingreso') {
+                $query->where('tipo', 'ingreso');
+            } else {
+                $query->where('clasificacion', $tipoMov);
+            }
+        }
 
         if ($request->input('desde')) {
             $query->where('fecha', '>=', $request->input('desde'));

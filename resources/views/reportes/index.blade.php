@@ -106,6 +106,16 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Tipo de movimiento (caja):</label>
+                            <select class="form-select form-select-sm" name="tipo_movimiento">
+                                <option value="">Todos</option>
+                                <option value="ingreso">Ingreso</option>
+                                <option value="gasto">Gasto</option>
+                                <option value="sustraccion">Sustracción</option>
+                                <option value="aporte">Aporte</option>
+                            </select>
+                        </div>
                         <div class="col-md-3" id="div_dias_vencer">
                             <label class="form-label small fw-bold">Días a vencer:</label>
                             <input type="number" class="form-control form-control-sm" name="dias_vencer" placeholder="Ej: 90">

@@ -273,6 +273,7 @@ class PasivoController extends Controller
                             'cuenta_bancaria_id' => $banco->id,
                             'user_id' => Auth::id(),
                             'tipo' => $tipoMovBanco,
+                            'clasificacion' => in_array($tipoOp, ['gasto', 'sustraccion']) ? $tipoOp : null,
                             'monto' => $monto,
                             'concepto' => $partida . ': ' . ($pasivo->empresa_persona ?? $pasivo->nombre),
                             'referencia' => $request->documento_pago ?? $pasivo->documento,
