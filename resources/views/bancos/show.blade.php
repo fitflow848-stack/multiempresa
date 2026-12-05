@@ -86,9 +86,19 @@
                             </select>
                         </div>
                         <div class="col-auto">
+                            <label class="form-label small mb-0">Tipo de movimiento</label>
+                            <select name="tipo_movimiento" class="form-select form-select-sm">
+                                <option value="">Todos</option>
+                                <option value="ingreso" {{ ($tipo_movimiento ?? '') === 'ingreso' ? 'selected' : '' }}>Ingreso</option>
+                                <option value="gasto" {{ ($tipo_movimiento ?? '') === 'gasto' ? 'selected' : '' }}>Gasto</option>
+                                <option value="sustraccion" {{ ($tipo_movimiento ?? '') === 'sustraccion' ? 'selected' : '' }}>Sustracción</option>
+                                <option value="aporte" {{ ($tipo_movimiento ?? '') === 'aporte' ? 'selected' : '' }}>Aporte</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
                             <button type="submit" class="btn btn-sm btn-primary"><i class="bx bx-filter-alt"></i> Filtrar</button>
                         </div>
-                        @if(($fecha_desde ?? null) || ($fecha_hasta ?? null) || ($sucursal_id ?? null))
+                        @if(($fecha_desde ?? null) || ($fecha_hasta ?? null) || ($sucursal_id ?? null) || ($tipo_movimiento ?? null))
                         <div class="col-auto">
                             <a href="{{ route('bancos.show', $banco->id) }}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
                         </div>

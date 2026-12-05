@@ -62,13 +62,20 @@ class CuentaBancariaController extends Controller
         if ($request->filled('sucursal_id')) {
             $query->where('sucursal_id', $request->sucursal_id);
         }
+        // Tipo de movimiento: ingreso, o la clasificación (gasto, sustracción, aporte)
+        $tipo_movimiento = $request->input('tipo_movimiento');
+        if ($tipo_movimiento === 'ingreso') {
+            $query->where('tipo', 'ingreso');
+        } elseif (in_array($tipo_movimiento, ['gasto', 'sustraccion', 'aporte'], true)) {
+            $query->where('clasificacion', $tipo_movimiento);
+        }
         
         $movimientos = $query->latest()->paginate(30)->appends($request->query());
         $fecha_desde = $request->fecha_desde;
         $fecha_hasta = $request->fecha_hasta;
         $sucursal_id = $request->sucursal_id;
         
-        return view('bancos.show', compact('banco', 'movimientos', 'fecha_desde', 'fecha_hasta', 'sucursales', 'sucursal_id'));
+        return view('bancos.show', compact('banco', 'movimientos', 'fecha_desde', 'fecha_hasta', 'sucursales', 'sucursal_id', 'tipo_movimiento'));
     }
 
     public function update(Request $request, CuentaBancaria $banco)
