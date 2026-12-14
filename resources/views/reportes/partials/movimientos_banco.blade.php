@@ -22,6 +22,9 @@
                 <span class="badge bg-{{ $mov->tipo === 'ingreso' ? 'success' : 'danger' }}">
                     {{ ucfirst($mov->tipo) }}
                 </span>
+                @if ($mov->clasificacion)
+                    <span class="badge bg-secondary">{{ $mov->clasificacion === 'sustraccion' ? 'Sustracción' : ucfirst($mov->clasificacion) }}</span>
+                @endif
             </td>
             <td class="small">{{ $mov->concepto }}</td>
             <td class="small">{{ $mov->referencia ?? '-' }}</td>

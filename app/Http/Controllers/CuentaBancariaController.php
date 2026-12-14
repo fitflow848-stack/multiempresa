@@ -95,6 +95,7 @@ class CuentaBancariaController extends Controller
             'concepto' => 'required|string',
             'fecha' => 'required|date',
             'sucursal_destino_id' => 'nullable|integer',
+            'clasificacion' => 'nullable|in:gasto,sustraccion,aporte',
         ]);
 
         DB::beginTransaction();
@@ -153,6 +154,7 @@ class CuentaBancariaController extends Controller
                 'cuenta_bancaria_id' => $banco->id,
                 'user_id' => Auth::id(),
                 'tipo' => $request->tipo,
+                'clasificacion' => $request->clasificacion ?: null,
                 'monto' => $request->monto,
                 'concepto' => $request->concepto,
                 'referencia' => $request->referencia,
@@ -234,6 +236,7 @@ class CuentaBancariaController extends Controller
             'monto' => 'required|numeric|min:0.01',
             'concepto' => 'required|string',
             'fecha' => 'required|date',
+            'clasificacion' => 'nullable|in:gasto,sustraccion,aporte',
         ]);
 
         $movimiento = BancoMovimiento::where('cuenta_bancaria_id', $banco->id)->findOrFail($movimientoId);
@@ -250,6 +253,7 @@ class CuentaBancariaController extends Controller
             // Actualizar el movimiento
             $movimiento->update([
                 'tipo' => $request->tipo,
+                'clasificacion' => $request->clasificacion ?: null,
                 'monto' => $request->monto,
                 'concepto' => $request->concepto,
                 'referencia' => $request->referencia,

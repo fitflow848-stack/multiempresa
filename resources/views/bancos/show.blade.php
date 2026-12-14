@@ -123,6 +123,9 @@
                                             <i class="bx bx-{{ $mov->tipo === 'ingreso' ? 'plus' : 'minus' }}"></i>
                                         </div>
                                         <span class="fw-medium">{{ $mov->concepto }}</span>
+                                        @if ($mov->clasificacion)
+                                            <span class="badge bg-label-{{ $mov->clasificacion === 'gasto' ? 'warning' : ($mov->clasificacion === 'sustraccion' ? 'danger' : 'info') }} ms-2">{{ $mov->clasificacion === 'sustraccion' ? 'Sustracción' : ucfirst($mov->clasificacion) }}</span>
+                                        @endif
                                     </div>
                                 </td>
                                 <td><span class="text-muted small">{{ $mov->referencia ?? '-' }}</span></td>
@@ -137,7 +140,7 @@
                                 </td>
                                 <td class="text-center">
                                     <button type="button" class="btn btn-sm btn-outline-warning p-1"
-                                        onclick="editarMovimiento({{ $mov->id }}, '{{ $mov->tipo }}', {{ $mov->monto }}, '{{ addslashes($mov->concepto) }}', '{{ $mov->referencia }}', '{{ $mov->fecha }}')"
+                                        onclick="editarMovimiento({{ $mov->id }}, '{{ $mov->tipo }}', {{ $mov->monto }}, '{{ addslashes($mov->concepto) }}', '{{ $mov->referencia }}', '{{ $mov->fecha }}', '{{ $mov->clasificacion }}')"
                                         title="Editar">
                                         <i class="bx bx-edit-alt"></i>
                                     </button>
@@ -192,6 +195,15 @@
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Fecha</label>
                             <input type="date" name="fecha" class="form-control" value="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-6" id="seccionClasificacion">
+                            <label class="form-label fw-bold">Clasificación</label>
+                            <select name="clasificacion" id="clasificacionMovimiento" class="form-select">
+                                <option value="">Sin clasificar</option>
+                                <option value="gasto">Gasto</option>
+                                <option value="sustraccion">Sustracción</option>
+                                <option value="aporte">Aporte</option>
+                            </select>
                         </div>
                         <div class="col-12 d-none" id="seccionSucursalPase">
                             <label class="form-label fw-bold">Sucursal destino (Caja)</label>
@@ -248,6 +260,15 @@
                                 <option value="egreso">Egreso (-)</option>
                             </select>
                         </div>
+                        <div class="col-md-6" id="editSeccionClasificacion">
+                            <label class="form-label fw-bold">Clasificación</label>
+                            <select name="clasificacion" id="editMovClasificacion" class="form-select">
+                                <option value="">Sin clasificar</option>
+                                <option value="gasto">Gasto</option>
+                                <option value="sustraccion">Sustracción</option>
+                                <option value="aporte">Aporte</option>
+                            </select>
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Fecha</label>
                             <input type="date" name="fecha" id="editMovFecha" class="form-control" required>
@@ -276,17 +297,38 @@
 </div>
 
 <script>
-function editarMovimiento(id, tipo, monto, concepto, referencia, fecha) {
+// Clasificación según la operación: egreso -> Gasto / Sustracción; ingreso -> Aporte
+function opcionesClasificacion(tipo) {
+    const o = tipo === 'egreso'
+        ? [['', 'Sin clasificar'], ['gasto', 'Gasto'], ['sustraccion', 'Sustracción']]
+        : [['', 'Sin clasificar'], ['aporte', 'Aporte']];
+    return o.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('');
+}
+function sincronizarClasificacion(tipoId, selId, seccionId) {
+    const tipo = document.getElementById(tipoId).value;
+    const sel = document.getElementById(selId);
+    const actual = sel.value;
+    const seccion = document.getElementById(seccionId);
+    if (seccion) seccion.classList.toggle('d-none', tipo === 'pase_caja');
+    sel.innerHTML = opcionesClasificacion(tipo);
+    sel.value = [...sel.options].some(x => x.value === actual) ? actual : '';
+}
+function editarMovimiento(id, tipo, monto, concepto, referencia, fecha, clasificacion) {
     document.getElementById('formEditarMovimiento').action = "{{ url('bancos') }}/{{ $banco->id }}/movimiento/" + id;
     document.getElementById('editMovTipo').value = tipo;
     document.getElementById('editMovMonto').value = monto;
     document.getElementById('editMovConcepto').value = concepto;
     document.getElementById('editMovReferencia').value = referencia || '';
     document.getElementById('editMovFecha').value = fecha;
+    sincronizarClasificacion('editMovTipo', 'editMovClasificacion', 'editSeccionClasificacion');
+    document.getElementById('editMovClasificacion').value = clasificacion || '';
     new bootstrap.Modal(document.getElementById('modalEditarMovimiento')).show();
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('tipoMovimiento').addEventListener('change', () => sincronizarClasificacion('tipoMovimiento', 'clasificacionMovimiento', 'seccionClasificacion'));
+    document.getElementById('editMovTipo').addEventListener('change', () => sincronizarClasificacion('editMovTipo', 'editMovClasificacion', 'editSeccionClasificacion'));
+    sincronizarClasificacion('tipoMovimiento', 'clasificacionMovimiento', 'seccionClasificacion');
     const tipoSelect = document.getElementById('tipoMovimiento');
     const seccionSucursal = document.getElementById('seccionSucursalPase');
     

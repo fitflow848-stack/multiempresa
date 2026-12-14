@@ -140,7 +140,7 @@
 
     @push('scripts')
         <script>
-            // El filtro "Tipo de movimiento" depende del reporte: caja (ingreso/gasto/sustracción/aporte) o banco (ingreso/egreso)
+            // El filtro "Tipo de movimiento" depende del reporte: caja o banco
             function ajustarFiltroTipoMovimiento() {
                 const sel = document.getElementById('reportSelector');
                 const txt = (sel.options[sel.selectedIndex]?.text || '').toLowerCase();
@@ -150,7 +150,7 @@
                 const esBanco = txt.includes('banco') && txt.includes('movimientos');
                 cont.style.display = (esCaja || esBanco) ? '' : 'none';
                 const opciones = esBanco
-                    ? [['', 'Todos'], ['ingreso', 'Ingreso'], ['egreso', 'Egreso']]
+                    ? [['', 'Todos'], ['ingreso', 'Ingreso'], ['egreso', 'Egreso'], ['gasto', 'Gasto'], ['sustraccion', 'Sustracción'], ['aporte', 'Aporte']]
                     : [['', 'Todos'], ['ingreso', 'Ingreso'], ['gasto', 'Gasto'], ['sustraccion', 'Sustracción'], ['aporte', 'Aporte']];
                 const actual = campo.value;
                 campo.innerHTML = opciones.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('');
