@@ -81,7 +81,7 @@ class VentaService
         }
 
         if ($faltantes) {
-            throw new Exception('Stock insuficiente para vender esta cotización: ' . implode('; ', $faltantes) . '. Ajusta las cantidades o repón el stock.');
+            throw new Exception('Stock insuficiente para vender: ' . implode('; ', $faltantes) . '. Ajusta las cantidades, o si el producto se obtiene por conversión/rotura de otro, haz primero la conversión.');
         }
     }
 

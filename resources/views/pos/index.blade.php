@@ -1598,7 +1598,7 @@
             nombre: currentProduct.nombre + ' (Precio Corp.)',
             marca: currentProduct.marca || '',
             cantidad: cantidad,
-            cantidad_disponible: currentProduct.cantidad_total || 999,
+            cantidad_disponible: parseFloat(currentProduct.cantidad_total) || 0, // stock real: así el botón de vender se bloquea si se agregó sin stock
             precio: parseFloat(currentProduct.pvc),
             importe: cantidad * parseFloat(currentProduct.pvc),
             pvp: currentProduct.pvp,
