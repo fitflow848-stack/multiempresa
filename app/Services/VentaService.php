@@ -54,7 +54,8 @@ class VentaService
             if (!$prodId) {
                 continue;
             }
-            $lineaId = $item['product_linea_id'] ?? ($item['producto_linea_id'] ?? null);
+            // Misma presentación que usa el descuento de stock (product_linea_id), y solo si pertenece al producto
+            $lineaId = $this->lineaValida($prodId, $item['product_linea_id'] ?? null);
             $k = $prodId . '|' . ($lineaId ?: '');
             $pedido[$k]['producto_id'] = $prodId;
             $pedido[$k]['linea_id'] = $lineaId;
@@ -81,8 +82,34 @@ class VentaService
         }
 
         if ($faltantes) {
+            Log::warning('Venta rechazada por stock insuficiente', [
+                'user_id' => $user->id,
+                'sucursal' => $user->branch_id,
+                'faltantes' => $faltantes,
+                'ticket' => array_map(fn($i) => [
+                    'producto_id' => $i['producto_id'] ?? null,
+                    'id' => $i['id'] ?? null,
+                    'product_linea_id' => $i['product_linea_id'] ?? null,
+                    'producto_linea_id' => $i['producto_linea_id'] ?? null,
+                    'almacen_detalle_id' => $i['almacen_detalle_id'] ?? null,
+                    'cantidad' => $i['cantidad'] ?? null,
+                ], $ticket),
+            ]);
             throw new Exception('Stock insuficiente para vender: ' . implode('; ', $faltantes) . '. Ajusta las cantidades, o si el producto se obtiene por conversión/rotura de otro, haz primero la conversión.');
         }
+    }
+
+    /**
+     * Devuelve la presentación (producto_lineas.id) solo si realmente pertenece al producto;
+     * un dato desfasado del ticket (de otra presentación/producto) se ignora en vez de dar stock 0.
+     */
+    private function lineaValida($productoId, $lineaId)
+    {
+        if (!$lineaId) {
+            return null;
+        }
+        $ok = \Illuminate\Support\Facades\DB::table('producto_lineas')->where('id', $lineaId)->where('producto_id', $productoId)->exists();
+        return $ok ? $lineaId : null;
     }
 
     public function crearVentaDesdeTicket($ticketRaw, $clienteRaw, array $meta): Venta
@@ -406,7 +433,7 @@ class VentaService
                 $almacenDetalleId = $item['almacen_detalle_id'] ?? null;
 
                 // Resolver lotes a descontar — siempre termina en FIFO para cubrir cantidad completa
-                $lineaId   = $item['product_linea_id'] ?? null;
+                $lineaId   = $this->lineaValida($item['producto_id'] ?? ($item['id'] ?? null), $item['product_linea_id'] ?? null);
                 $lotesUsados = []; // [{id, cantidad_descontada, costo}]
                 $restante  = $cantidad;
 
