@@ -213,8 +213,13 @@
     // --- FUNCIONES DE ACCIONES DE CLIENTE ---
 
     function abrirModalEditarCliente(clienteId) {
-        const cliente = clientesDisponibles.find(c => c.id === clienteId);
-        if (!cliente) return;
+        // Se busca en lo que se está mostrando (puede venir de una búsqueda en el servidor) y luego en la lista base
+        const cliente = (currentFilteredList || []).find(c => c.id == clienteId)
+            || clientesDisponibles.find(c => c.id == clienteId);
+        if (!cliente) {
+            Swal.fire('Atención', 'No se pudo cargar el cliente. Cierra y vuelve a abrir la lista e inténtalo otra vez.', 'warning');
+            return;
+        }
 
         document.getElementById('edit-cliente-id').value = cliente.id;
         document.getElementById('edit-cliente-nombre').value = cliente.nombre;
